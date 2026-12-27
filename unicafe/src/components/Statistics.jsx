@@ -26,11 +26,11 @@ const Statistics = () => {
 					</tr>
 					<tr>
 						<td>average</td>
-						<td>{average.toFixed(1)}</td>
+						<td>{average}</td>
 					</tr>
 					<tr>
 						<td>positive</td>
-						<td>{positive.toFixed(1) + " %"} </td>
+						<td>{Math.round(positive) + " %"} </td>
 					</tr>
 				</tbody>
 			</table>
