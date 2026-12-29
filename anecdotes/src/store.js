@@ -19,6 +19,7 @@ const asObject = (anecdote) => ({
 
 const useAnecdoteStore = create((set) => ({
 	anecdotes: anecdotesAtStart.map(asObject),
+	query: "",
 	actions: {
 		add: (content) =>
 			set((state) => ({
@@ -29,10 +30,21 @@ const useAnecdoteStore = create((set) => ({
 				anecdotes: state.anecdotes.map((a) =>
 					a.id === id ? { ...a, votes: a.votes + 1 } : a
 				)
-			}))
+			})),
+		setQuery: (query) => set({ query })
 	}
 }));
 
-export const useAnecdotes = () => useAnecdoteStore((state) => state.anecdotes);
+export const useAnecdotes = () => {
+	const initialAnecdotes = useAnecdoteStore((state) => state.anecdotes);
+	const query = useAnecdoteStore((state) => state.query);
+	const filteredAnecdotes = initialAnecdotes.filter((a) =>
+		String(a.content ?? "")
+			.toLocaleLowerCase()
+			.includes(query)
+	);
+	return filteredAnecdotes;
+};
 export const useAnecdoteActions = () =>
 	useAnecdoteStore((state) => state.actions);
+export const setQuery = (query) => useAnecdoteStore.setState({ query });
