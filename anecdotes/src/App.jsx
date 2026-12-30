@@ -9,7 +9,6 @@ const App = () => {
 	const { initialize } = useAnecdoteActions();
 	useEffect(() => {
 		initialize();
-		console.log("initialized");
 	}, [initialize]);
 
 	return (

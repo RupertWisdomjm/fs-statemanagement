@@ -2,14 +2,12 @@ const baseUrl = "http://localhost:3001/anecdotes";
 
 // fetch all anecdotes
 const getAll = async () => {
-	console.log("getting all");
 	const response = await fetch(baseUrl);
 	if (!response.ok) throw new Error("Failed to fetch");
 	return await response.json();
 };
 
 const createNew = async (content) => {
-	console.log("creating new");
 	const options = {
 		method: "POST",
 		body: JSON.stringify({ content, votes: 0 }),
@@ -39,7 +37,6 @@ const voteAnecdote = async (anecdote) => {
 };
 
 const deleteAnecdote = async (id) => {
-	console.log("deleting");
 	const options = {
 		method: "DELETE",
 		headers: { "Content-Type": "application/json" },

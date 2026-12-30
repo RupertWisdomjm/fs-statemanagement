@@ -28,12 +28,10 @@ const useAnecdoteStore = create((set, get) => ({
 			set((state) => ({
 				anecdotes: [...state.anecdotes, newAnecdote]
 			}));
-			console.log("added");
 		},
 
 		vote: async (id) => {
 			const current = get().anecdotes.find((a) => a.id === id);
-			console.log("voting on", current);
 			if (!current) return;
 
 			set({ notification: `You voted '${current.content}'` });
@@ -45,7 +43,6 @@ const useAnecdoteStore = create((set, get) => ({
 					a.id === id ? { ...a, votes: a.votes + 1 } : a
 				)
 			}));
-			console.log("vote updated");
 		},
 
 		setQuery: (query) => set({ query }),
