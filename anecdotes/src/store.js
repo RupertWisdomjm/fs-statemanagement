@@ -34,7 +34,7 @@ const useAnecdoteStore = create((set, get) => ({
 			const current = get().anecdotes.find((a) => a.id === id);
 			if (!current) return;
 
-			set({ notification: `You voted '${current.content}'` });
+			set({ notification: `you voted '${current.content}'` });
 			setTimeout(() => set({ notification: "" }), 5000);
 
 			await anecdoteService.voteAnecdote(current);

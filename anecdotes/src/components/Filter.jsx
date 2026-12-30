@@ -10,7 +10,7 @@ const Filter = () => {
 
 	return (
 		<div>
-			filter <input type="text" onChange={handleChange} />
+			filter <input data-testid="filter" type="text" onChange={handleChange} />
 		</div>
 	);
 };
