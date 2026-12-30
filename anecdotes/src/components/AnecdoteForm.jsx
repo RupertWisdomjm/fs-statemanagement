@@ -3,7 +3,7 @@ import { useAnecdoteActions } from "../store";
 const AnecdoteForm = () => {
 	const { add } = useAnecdoteActions();
 
-	const handleAdd = (e) => {
+	const handleAdd = async (e) => {
 		e.preventDefault();
 		add(e.target.content.value);
 		e.target.reset();

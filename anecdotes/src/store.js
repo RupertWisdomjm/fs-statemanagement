@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import anecdoteService from "./services/anecdotes";
 
 const anecdotesAtStart = [
 	"If it hurts, do it more often",
@@ -17,21 +18,51 @@ const asObject = (anecdote) => ({
 	votes: 0
 });
 
-const useAnecdoteStore = create((set) => ({
-	anecdotes: anecdotesAtStart.map(asObject),
+const useAnecdoteStore = create((set, get) => ({
+	anecdotes: [],
 	query: "",
+	notification: "",
 	actions: {
-		add: (content) =>
+		add: async (content) => {
+			const newAnecdote = await anecdoteService.createNew(content);
 			set((state) => ({
-				anecdotes: [...state.anecdotes, asObject(content)]
-			})),
-		vote: (id) =>
+				anecdotes: [...state.anecdotes, newAnecdote]
+			}));
+			console.log("added");
+		},
+
+		vote: async (id) => {
+			const current = get().anecdotes.find((a) => a.id === id);
+			console.log("voting on", current);
+			if (!current) return;
+
+			set({ notification: `You voted '${current.content}'` });
+			setTimeout(() => set({ notification: "" }), 5000);
+
+			await anecdoteService.voteAnecdote(current);
 			set((state) => ({
 				anecdotes: state.anecdotes.map((a) =>
 					a.id === id ? { ...a, votes: a.votes + 1 } : a
 				)
-			})),
-		setQuery: (query) => set({ query })
+			}));
+			console.log("vote updated");
+		},
+
+		setQuery: (query) => set({ query }),
+
+		initialize: async () => {
+			const anecdotes = await anecdoteService.getAll();
+			set({ anecdotes });
+		},
+
+		delete: async (id) => {
+			await anecdoteService.deleteAnecdote(id);
+			set((state) => ({
+				anecdotes: state.anecdotes.filter((a) => a.id !== id)
+			}));
+			set({ notification: "Anecdote Deleted" });
+			setTimeout(() => set({ notification: "" }), 5000);
+		}
 	}
 }));
 
@@ -43,7 +74,8 @@ export const useAnecdotes = () => {
 			.toLocaleLowerCase()
 			.includes(query)
 	);
-	return filteredAnecdotes;
+	const notification = useAnecdoteStore((state) => state.notification);
+	return { filteredAnecdotes, notification };
 };
 export const useAnecdoteActions = () =>
 	useAnecdoteStore((state) => state.actions);

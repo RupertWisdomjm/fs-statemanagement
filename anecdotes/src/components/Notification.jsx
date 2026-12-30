@@ -1,16 +1,27 @@
+import { useAnecdotes } from "../store";
+import { useEffect, useState } from "react";
+
 const Notification = () => {
-  const style = {
-    border: "solid",
-    padding: 10,
-    borderWidth: 1,
-    marginBottom: 10,
-  }
+	const { notification } = useAnecdotes();
+	const [show, setShow] = useState(false);
+	const style = {
+		border: "solid",
+		padding: 10,
+		borderWidth: 1,
+		marginBottom: 10
+	};
 
-  return (
-    <div style={style} data-testid="notification">
-      render here notification...
-    </div>
-  )
-}
+	useEffect(() => {
+		if (!notification) setShow(false);
+		else setShow(true);
+	}, [notification]);
 
-export default Notification
+	if (!show) return null;
+	return (
+		<div style={style} data-testid="notification">
+			{notification}
+		</div>
+	);
+};
+
+export default Notification;
