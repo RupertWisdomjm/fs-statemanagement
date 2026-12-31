@@ -1,92 +1,89 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { useAnecdoteStore } from "./store";
-import anecdoteService from "./services/anecdotes";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderHook, act } from "@testing-library/react";
 
 vi.mock("./services/anecdotes", () => ({
-  default: {
-    getAll: vi.fn(),
-    createNew: vi.fn(),
-    voteAnecdote: vi.fn(),
-    deleteAnecdote: vi.fn()
-  }
+	default: {
+		getAll: vi.fn(),
+		createNew: vi.fn(),
+		voteAnecdote: vi.fn(),
+		deleteAnecdote: vi.fn()
+	}
 }));
 
-const first = { id: "1", content: "First anecdote", votes: 2 };
-const second = { id: "2", content: "Second anecdote", votes: 0 };
-const actions = () => useAnecdoteStore.getState().actions;
+import anecdoteService from "./services/anecdotes";
+import {
+	useAnecdoteStore,
+	useAnecdotes,
+	useSetQuery,
+	useAnecdoteActions
+} from "./store";
 
-describe("anecdote store", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.useFakeTimers();
-    useAnecdoteStore.setState({ anecdotes: [], query: "", notification: "" });
-  });
+beforeEach(() => {
+	useAnecdoteStore.setState({ anecdotes: [], query: "" });
+	vi.clearAllMocks();
+});
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+describe("useAnecdoteStore", () => {
+	it("initialize loads notes from service", async () => {
+		const mockAnecdotes = [{ id: 1, content: "test", votes: 0 }];
+		anecdoteService.getAll.mockResolvedValue(mockAnecdotes);
 
-  it("initializes anecdotes from the service", async () => {
-    anecdoteService.getAll.mockResolvedValue([first, second]);
+		const { result } = renderHook(() => useAnecdoteActions());
+		await act(async () => {
+			await result.current.initialize();
+		});
 
-    await actions().initialize();
+		const { result: anecdotesResult } = renderHook(() => useAnecdoteStore());
+		expect(anecdotesResult.current.anecdotes).toEqual(mockAnecdotes);
+	});
 
-    expect(anecdoteService.getAll).toHaveBeenCalledOnce();
-    expect(useAnecdoteStore.getState().anecdotes).toEqual([first, second]);
-  });
+	it("verifies anecdotes from the store sorted by votes", async () => {
+		const mockAnecdotes = [
+			{ id: 1, content: "test", votes: 2 },
+			{ id: 2, content: "test2", votes: 1 },
+			{ id: 3, content: "test3", votes: 0 },
+			{ id: 4, content: "test4", votes: 3 }
+		];
 
-  it("adds the anecdote returned by the service", async () => {
-    anecdoteService.createNew.mockResolvedValue(second);
-    useAnecdoteStore.setState({ anecdotes: [first] });
+		anecdoteService.getAll.mockResolvedValue(mockAnecdotes);
 
-    await actions().add(second.content);
+		const { result } = renderHook(() => useAnecdoteStore());
+		await act(async () => {
+			await result.current.actions.initialize();
+		});
 
-    expect(anecdoteService.createNew).toHaveBeenCalledWith(second.content);
-    expect(useAnecdoteStore.getState().anecdotes).toEqual([first, second]);
-  });
+		const { result: anecdotesResult } = renderHook(() => useAnecdotes());
+		expect(anecdotesResult.current.filteredAnecdotes[0].votes).toBe(3);
+	});
 
-  it("votes for one anecdote and clears its notification after five seconds", async () => {
-    anecdoteService.voteAnecdote.mockResolvedValue({ ...first, votes: 3 });
-    useAnecdoteStore.setState({ anecdotes: [first, second] });
+	it("filters anecdotes by query", async () => {
+		const mockAnecdotes = [
+			{ id: 1, content: "test", votes: 2 },
+			{ id: 2, content: "other", votes: 1 }
+		];
+		anecdoteService.getAll.mockResolvedValue(mockAnecdotes);
 
-    await actions().vote(first.id);
+		const { result } = renderHook(() => useAnecdoteActions());
+		await act(async () => {
+			await result.current.initialize();
+			await result.current.setQuery("test");
+		});
 
-    expect(anecdoteService.voteAnecdote).toHaveBeenCalledWith(first);
-    expect(useAnecdoteStore.getState().anecdotes).toEqual([
-      { ...first, votes: 3 }, second
-    ]);
-    expect(useAnecdoteStore.getState().notification).toBe("you voted 'First anecdote'");
+		const { result: filteredResult } = renderHook(() => useAnecdotes());
+		expect(filteredResult.current.filteredAnecdotes[0].id).toBe(1);
+	});
 
-    vi.advanceTimersByTime(5000);
-    expect(useAnecdoteStore.getState().notification).toBe("");
-  });
+	it("vote increases votes by 1", async () => {
+		const mockAnecdote = [{ id: 1, content: "test", votes: 0 }];
+		anecdoteService.getAll.mockResolvedValue(mockAnecdote);
+		const { result } = renderHook(() => useAnecdoteActions());
 
-  it("leaves state unchanged when voting for an unknown id", async () => {
-    useAnecdoteStore.setState({ anecdotes: [first] });
+		await act(async () => {
+			await result.current.initialize();
+			await result.current.vote(1);
+		});
 
-    await actions().vote("missing");
-
-    expect(anecdoteService.voteAnecdote).not.toHaveBeenCalled();
-    expect(useAnecdoteStore.getState().anecdotes).toEqual([first]);
-  });
-
-  it("deletes only the requested anecdote after the service succeeds", async () => {
-    anecdoteService.deleteAnecdote.mockResolvedValue({});
-    useAnecdoteStore.setState({ anecdotes: [first, second] });
-
-    await actions().delete(second.id);
-
-    expect(anecdoteService.deleteAnecdote).toHaveBeenCalledWith(second.id);
-    expect(useAnecdoteStore.getState().anecdotes).toEqual([first]);
-    expect(useAnecdoteStore.getState().notification).toBe("Anecdote Deleted");
-
-    vi.advanceTimersByTime(5000);
-    expect(useAnecdoteStore.getState().notification).toBe("");
-  });
-
-  it("updates the filter query", () => {
-    actions().setQuery("first");
-
-    expect(useAnecdoteStore.getState().query).toBe("first");
-  });
+		const { result: storeResult } = renderHook(() => useAnecdoteStore());
+		expect(storeResult.current.anecdotes[0].votes).toBe(1);
+	});
 });

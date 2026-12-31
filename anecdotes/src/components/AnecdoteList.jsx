@@ -2,12 +2,11 @@ import { useAnecdotes, useAnecdoteActions } from "../store";
 
 const AnecdoteList = () => {
 	const { filteredAnecdotes: anecdotes } = useAnecdotes();
-	const sortedAnecdotes = [...anecdotes].toSorted((a, b) => b.votes - a.votes);
 	const { vote, delete: deleteAnecdote } = useAnecdoteActions();
 
 	return (
 		<div>
-			{sortedAnecdotes.map((anecdote) => (
+			{anecdotes.map((anecdote) => (
 				<div key={anecdote.id}>
 					<div>{anecdote.content}</div>
 					<div>

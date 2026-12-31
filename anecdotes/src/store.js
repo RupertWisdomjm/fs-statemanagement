@@ -49,14 +49,16 @@ export const useAnecdoteStore = create((set, get) => ({
 export const useAnecdotes = () => {
 	const initialAnecdotes = useAnecdoteStore((state) => state.anecdotes);
 	const query = useAnecdoteStore((state) => state.query);
-	const filteredAnecdotes = initialAnecdotes.filter((a) =>
-		String(a.content ?? "")
-			.toLocaleLowerCase()
-			.includes(query)
-	);
+	const filteredAnecdotes = initialAnecdotes
+		.filter((a) =>
+			String(a.content ?? "")
+				.toLocaleLowerCase()
+				.includes(query)
+		)
+		.toSorted((a, b) => b.votes - a.votes);
 	const notification = useAnecdoteStore((state) => state.notification);
 	return { filteredAnecdotes, notification };
 };
 export const useAnecdoteActions = () =>
 	useAnecdoteStore((state) => state.actions);
-export const setQuery = (query) => useAnecdoteStore.setState({ query });
+export const useSetQuery = (query) => useAnecdoteStore.setState({ query });
